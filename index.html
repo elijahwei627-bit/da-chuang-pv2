@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大創綠能 - 專業太陽能開發評估系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --dc-blue: #005CAF;
+            --dc-yellow: #FFD700;
+            --dc-dark-gray: #333333;
+        }
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #f8fafc; color: var(--dc-dark-gray); }
+        
+        /* LOGO 圖標 CSS 還原 */
+        .dc-logo-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .dc-symbol {
+            width: 40px;
+            height: 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 2px;
+        }
+        .symbol-part { background-color: var(--dc-blue); border-radius: 2px; }
+        .symbol-part.yellow { background-color: var(--dc-yellow); position: relative; }
+        .symbol-part.yellow::after {
+            content: '⚡';
+            position: absolute;
+            font-size: 10px;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--dc-blue);
+        }
+
+        /* 導覽進度條樣式 */
+        .nav-step { text-align: center; flex: 1; position: relative; }
+        .nav-circle {
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            border: 2px solid #e2e8f0;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 8px;
+            background: white;
+            transition: all 0.3s;
+            color: #94a3b8;
+        }
+        .active .nav-circle { border-color: var(--dc-blue); color: var(--dc-blue); box-shadow: 0 0 0 4px rgba(0, 92, 175, 0.1); }
+        .active p { color: var(--dc-blue); font-weight: 900; }
+
+        /* 模擬圖樣式 */
+        #roof-canvas, #roof-canvas-pdf { 
+            background: #cbd5e1; position: relative; border-radius: 4px; overflow: hidden;
+            background-image: radial-gradient(#94a3b8 1px, transparent 1px); background-size: 15px 15px;
+        }
+        .pv-panel { background: linear-gradient(135deg, #1e3a8a 0%, #005CAF 100%); border: 0.2px solid #60a5fa; position: absolute; }
+        
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; padding: 0; }
+            .report-page { box-shadow: none !important; width: 100% !important; margin: 0 !important; padding: 40px !important; }
+            .pv-panel { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body class="pb-12">
+
+    <header class="bg-white border-b border-slate-200 py-4 mb-8">
+        <div class="max-w-5xl mx-auto px-4 flex justify-between items-center">
+            <div class="dc-logo-box">
+                <div class="dc-symbol">
+                    <div class="symbol-part"></div><div class="symbol-part"></div>
+                    <div class="symbol-part yellow"></div><div class="symbol-part"></div>
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-black tracking-tighter" style="color: var(--dc-dark-gray);">大創綠能股份有限公司</h1>
+                    <p class="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase">Da Chuang Green Energy Co. LTD.</p>
+                </div>
+            </div>
+            <div class="no-print text-right hidden md:block">
+                <span class="text-xs font-bold text-slate-400">專業太陽能發電評估系統 v2.0</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="max-w-3xl mx-auto mb-10 px-4 no-print">
+        <div class="flex items-center">
+            <div id="step-nav-1" class="nav-step active">
+                <div class="nav-circle">⌨️</div>
+                <p class="text-xs">參數設定</p>
+            </div>
+            <div class="h-[2px] bg-slate-200 flex-1 -mt-5"></div>
+            <div id="step-nav-2" class="nav-step">
+                <div class="nav-circle">📊</div>
+                <p class="text-xs">效益評估</p>
+            </div>
+            <div class="h-[2px] bg-slate-200 flex-1 -mt-5"></div>
+            <div id="step-nav-3" class="nav-step">
+                <div class="nav-circle">📄</div>
+                <p class="text-xs">報告輸出</p>
+            </div>
+        </div>
+    </nav>
+
+    <main id="step-1" class="max-w-4xl mx-auto px-4 no-print">
+        <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+            <h2 class="text-lg font-bold mb-6 flex items-center gap-2 border-b pb-4">
+                <span class="w-2 h-6 rounded-full" style="background-color: var(--dc-blue);"></span>
+                案場基礎數據輸入
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+                <div class="space-y-4">
+                    <h3 class="font-bold text-sm" style="color: var(--dc-blue);">1. 場地資訊</h3>
+                    <div><label class="text-xs text-slate-500 font-bold">可鋪面積長邊 (m)</label><input type="number" id="roofL" value="20" class="w-full border-b-2 border-slate-200 p-2 focus:border-blue-600 outline-none transition"></div>
+                    <div><label class="text-xs text-slate-500 font-bold">可鋪面積寬邊 (m)</label><input type="number" id="roofW" value="15" class="w-full border-b-2 border-slate-200 p-2 focus:border-blue-600 outline-none transition"></div>
+                </div>
+                <div class="space-y-4">
+                    <h3 class="font-bold text-sm" style="color: var(--dc-blue);">2. 模組規格</h3>
+                    <div><label class="text-xs text-slate-500 font-bold">模組長邊 (m)</label><input type="number" id="panelL" value="2.2" class="w-full border-b-2 border-slate-200 p-2 focus:border-blue-600 outline-none transition"></div>
+                    <div><label class="text-xs text-slate-500 font-bold">模組寬邊 (m)</label><input type="number" id="panelW" value="1.1" class="w-full border-b-2 border-slate-200 p-2 focus:border-blue-600 outline-none transition"></div>
+                    <div><label class="text-xs text-slate-500 font-bold">模組瓦數 (W)</label><input type="number" id="panelWatts" value="580" class="w-full border-b-2 border-slate-200 p-2 focus:border-blue-600 outline-none transition"></div>
+                </div>
+                <div class="space-y-4">
+                    <h3 class="font-bold text-sm" style="color: var(--dc-blue);">3. 財務參數</h3>
+                    <div><label class="text-xs text-slate-500 font-bold">躉購費率 (元/度)</label><input type="number" id="price" value="5.8" class="w-full border-b-2 border-slate-200 p-2 focus:border-blue-600 outline-none transition"></div>
+                    <div><label class="text-xs text-slate-500 font-bold">日均發電 (小時)</label><input type="number" id="sun" value="3.35" step="0.01" class="w-full border-b-2 border-slate-200 p-2 focus:border-blue-600 outline-none transition"></div>
+                    <div><label class="text-xs text-slate-500 font-bold">1kW 造價成本 (元)</label><input type="number" id="costPerKw" value="65000" class="w-full border-b-2 border-slate-200 p-2 focus:border-blue-600 outline-none transition"></div>
+                    <button onclick="toggleModal(true)" class="text-[10px] bg-slate-100 px-2 py-1 rounded hover:bg-slate-200 transition">🔍 各縣市日均發電參考表</button>
+                </div>
+            </div>
+
+            <div class="mt-12 bg-slate-50 p-6 rounded-xl border border-slate-200">
+                <h3 class="font-bold mb-4 text-xs text-slate-400 uppercase tracking-widest">案場聯繫資訊 (報告呈現用)</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <input type="text" id="owner" placeholder="業主名稱" class="bg-white border p-3 rounded-lg text-sm">
+                    <input type="text" id="phone" placeholder="聯絡電話" class="bg-white border p-3 rounded-lg text-sm">
+                    <input type="text" id="address" placeholder="地址/座標" class="bg-white border p-3 rounded-lg text-sm col-span-1 md:col-span-1">
+                </div>
+            </div>
+
+            <button onclick="goToStep(2)" class="w-full mt-8 py-4 rounded-xl text-white font-black text-lg shadow-xl hover:opacity-90 transition active:scale-[0.98]" style="background-color: var(--dc-blue);">下一步：開始效益評估 ❯</button>
+        </div>
+    </main>
+
+    <main id="step-2" class="max-w-4xl mx-auto px-4 hidden no-print">
+        <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-xl font-black flex items-center gap-2">📊 評估結果分析</h2>
+                <button onclick="goToStep(1)" class="text-xs font-bold text-slate-400 hover:text-blue-600">修改參數 ↩</button>
+            </div>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10 text-center">
+                <div class="bg-slate-50 p-4 rounded-xl"><p class="text-[10px] font-bold text-slate-400 mb-1">建物面積</p><p class="text-xl font-black"><span id="resArea">0</span> 坪</p></div>
+                <div class="bg-slate-50 p-4 rounded-xl"><p class="text-[10px] font-bold text-slate-400 mb-1">設置片數</p><p class="text-xl font-black"><span id="resPanels">0</span> 片</p></div>
+                <div class="bg-slate-50 p-4 rounded-xl"><p class="text-[10px] font-bold text-slate-400 mb-1">設置容量</p><p class="text-xl font-black text-blue-600"><span id="resCap1">0</span> kW</p></div>
+                <div class="bg-yellow-50 p-4 rounded-xl border-2 border-yellow-200 shadow-inner"><p class="text-[10px] font-bold text-yellow-600 mb-1">回本週期</p><p class="text-2xl font-black text-red-600"><span id="resYear1">0</span> 年</p></div>
+            </div>
+
+            <h3 class="font-bold text-sm mb-4 border-l-4 pl-2 border-blue-600">效益預估明細</h3>
+            <table class="w-full text-sm border-collapse mb-10">
+                <thead class="bg-slate-50">
+                    <tr><th class="border p-3 text-left font-bold text-slate-400">項目</th><th class="border p-3 text-right font-bold text-slate-400">數值 / 金額</th></tr>
+                </thead>
+                <tbody id="evalTable"></tbody>
+            </table>
+
+            <h3 class="font-bold text-sm mb-4 border-l-4 pl-2 border-blue-600">排版模擬示意圖</h3>
+            <div id="roof-canvas" class="w-full h-80 mb-10"></div>
+
+            <button onclick="goToStep(3)" class="w-full py-4 rounded-xl text-white font-black text-lg shadow-xl hover:opacity-90 transition" style="background-color: var(--dc-blue);">下一步：產出正式報告 ❯</button>
+        </div>
+    </main>
+
+    <main id="step-3" class="max-w-5xl mx-auto px-4 hidden">
+        <div class="bg-white p-12 shadow-2xl report-page border-t-8 border-slate-800">
+            <div class="flex justify-between items-end border-b-2 border-slate-800 pb-8 mb-10">
+                <div class="dc-logo-box">
+                    <div class="dc-symbol">
+                        <div class="symbol-part"></div><div class="symbol-part"></div>
+                        <div class="symbol-part yellow"></div><div class="symbol-part"></div>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-black tracking-tighter">大創綠能股份有限公司</h1>
+                        <p class="text-[12px] font-bold tracking-[0.3em] text-slate-400">DA CHUANG GREEN ENERGY CO. LTD.</p>
+                    </div>
+                </div>
+                <div class="text-right text-[10px] font-bold text-slate-500 leading-relaxed">
+                    <p>太陽能開發評估報告</p>
+                    <p>日期：<span id="pdfDate">2025-12-29</span></p>
+                    <p>編號：<span id="pdfID">PV-20251229</span></p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-12 mb-12">
+                <div>
+                    <h3 class="bg-slate-800 text-white px-3 py-1 text-xs font-black inline-block mb-4">案場資訊</h3>
+                    <div class="space-y-3 text-sm border-l-2 border-slate-100 pl-4">
+                        <p class="flex justify-between border-b border-slate-50 pb-1"><span>業主名稱</span><span class="font-bold" id="pdfOwner"></span></p>
+                        <p class="flex justify-between border-b border-slate-50 pb-1"><span>聯絡電話</span><span class="font-bold" id="pdfPhone"></span></p>
+                        <p class="flex justify-between border-b border-slate-50 pb-1"><span>地址/座標</span><span class="font-bold" id="pdfAddress"></span></p>
+                    </div>
+
+                    <h3 class="bg-slate-800 text-white px-3 py-1 text-xs font-black inline-block my-6">系統規格</h3>
+                    <div class="space-y-3 text-sm border-l-2 border-slate-100 pl-4">
+                        <p class="flex justify-between border-b border-slate-50 pb-1"><span>可用面積</span><span class="font-bold"><span id="pdfArea"></span> 坪</span></p>
+                        <p class="flex justify-between border-b border-slate-50 pb-1"><span>模組規格</span><span class="font-bold text-blue-600"><span id="pdfW"></span>W 高效單晶模組</span></p>
+                        <p class="flex justify-between border-b border-slate-50 pb-1"><span>鋪設方式</span><span class="font-bold">橫鋪 (共 <span id="pdfPanels"></span> 片)</span></p>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="bg-slate-800 text-white px-3 py-1 text-xs font-black inline-block mb-4">效益預估評估項目</h3>
+                    <div id="pdfEval" class="text-[12px] space-y-2 border-l-2 border-slate-100 pl-4"></div>
+                    <div class="mt-8 p-6 bg-yellow-50 rounded-xl border-2 border-yellow-200 text-center">
+                        <p class="text-[10px] font-bold text-yellow-700 mb-1">預計回收年限</p>
+                        <p class="text-4xl font-black text-red-600"><span id="pdfYear"></span> <span class="text-sm">年</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <h3 class="bg-slate-800 text-white px-3 py-1 text-xs font-black inline-block mb-6">排版模擬與備註</h3>
+            <div id="roof-canvas-pdf" class="w-full h-80 mb-8 shadow-inner"></div>
+            <p class="text-[10px] text-slate-400 italic leading-relaxed">
+                * 註：本報告數據依據初步場勘及模擬軟體生成，實際設置容量及發電效益須以台電正式併網公文、現場遮蔭狀況及年度躉購費率為準。<br>
+                大創綠能股份有限公司 Da Chuang Green Energy Co. LTD. | 專業品質，綠能共榮。
+            </p>
+        </div>
+        
+        <div class="no-print mt-12 flex gap-4 pb-20">
+            <button onclick="goToStep(2)" class="px-8 py-4 rounded-xl border-2 font-black text-slate-400 hover:bg-white transition">返回修改評估</button>
+            <button onclick="window.print()" class="flex-1 py-4 rounded-xl text-white font-black text-xl shadow-2xl hover:opacity-90 transition flex items-center justify-center gap-3" style="background-color: var(--dc-blue);">
+                🖨️ 下載報告 / 儲存 PDF
+            </button>
+        </div>
+    </main>
+
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-60 hidden flex items-center justify-center p-4 no-print z-50">
+        <div class="bg-white p-8 rounded-3xl max-w-lg w-full shadow-2xl border-t-8" style="border-color: var(--dc-blue);">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="font-black text-xl flex items-center gap-2">☀️ 各縣市日均發電參考</h3>
+                <button onclick="toggleModal(false)" class="text-slate-300 hover:text-red-500 text-2xl font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-[10px] text-center font-bold">
+                <div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">基隆市 2.30</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">台北市 2.58</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">新北市 2.57</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">桃園市 2.85</div>
+                <div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">新竹市 3.09</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">新竹縣 3.00</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">苗栗縣 3.27</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer bg-blue-50 border-blue-200">台中市 3.34</div>
+                <div class="border p-2 rounded hover:bg-blue-50 cursor-pointer bg-blue-50 border-blue-200">彰化縣 3.40</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">南投縣 3.07</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">雲林縣 3.31</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">嘉義市 3.22</div>
+                <div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">嘉義縣 3.31</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer bg-blue-50 border-blue-200">台南市 3.35</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer bg-blue-50 border-blue-200">高雄市 3.13</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">屏東縣 3.15</div>
+                <div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">宜蘭縣 2.68</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">花蓮縣 2.88</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">台東縣 3.17</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">澎湖縣 3.39</div>
+                <div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">金門縣 3.24</div><div class="border p-2 rounded hover:bg-blue-50 cursor-pointer">連江縣 3.40</div>
+            </div>
+            <p class="text-[9px] mt-6 text-slate-400 text-center">數據來源：台灣電力公司 113年各縣市平均各機組太陽光電容量因數</p>
+        </div>
+    </div>
+
+    <script>
+        function toggleModal(show) { document.getElementById('modal').classList.toggle('hidden', !show); }
+
+        function goToStep(num) {
+            window.scrollTo(0, 0);
+            for(let i=1; i<=3; i++) {
+                document.getElementById(`step-${i}`).classList.add('hidden');
+                document.getElementById(`step-nav-${i}`).classList.remove('active');
+            }
+            document.getElementById(`step-${num}`).classList.remove('hidden');
+            document.getElementById(`step-nav-${num}`).classList.add('active');
+            if(num >= 2) runCalculation();
+        }
+
+        function runCalculation() {
+            const rL = parseFloat(document.getElementById('roofL').value) || 1;
+            const rW = parseFloat(document.getElementById('roofW').value) || 1;
+            const pL = parseFloat(document.getElementById('panelL').value) || 1;
+            const pW = parseFloat(document.getElementById('panelW').value) || 1;
+            const pWatts = parseFloat(document.getElementById('panelWatts').value) || 0;
+            const sunHours = parseFloat(document.getElementById('sun').value) || 0;
+            const price = parseFloat(document.getElementById('price').value) || 0;
+            const costKw = parseFloat(document.getElementById('costPerKw').value) || 0;
+
+            // 橫鋪片數計算 (精確比例)
+            const cols = Math.floor(rL / pW);
+            const rows = Math.floor(rW / pL);
+            const totalPanels = cols * rows;
+            const capKw = (totalPanels * pWatts) / 1000;
+            const totalCost = capKw * costKw;
+
+            const dayRev = capKw * sunHours * price;
+            const monthRev = dayRev * 30;
+            const yearRev = dayRev * 365;
+            const total20Rev = yearRev * 20;
+            const payback = yearRev > 0 ? totalCost / yearRev : 0;
+
+            const results = [
+                ["設置容量", `${capKw.toFixed(2)} kW`],
+                ["日均發電 小時/日", `${sunHours.toFixed(2)} 小時`],
+                ["躉購費率$ 元/度", `${price.toFixed(2)} 元`],
+                ["電費 1 日收入$", `$${Math.round(dayRev).toLocaleString()}`],
+                ["電費 1 月收入$", `$${Math.round(monthRev).toLocaleString()}`],
+                ["電費 1 年收入$", `$${Math.round(yearRev).toLocaleString()}`],
+                ["電費 20 年總收入$", `$${Math.round(total20Rev).toLocaleString()}`]
+            ];
+
+            // UI 呈現
+            document.getElementById('resArea').innerText = Math.round((rL * rW) * 0.3025);
+            document.getElementById('resPanels').innerText = totalPanels;
+            document.getElementById('resCap1').innerText = capKw.toFixed(2);
+            document.getElementById('resYear1').innerText = payback.toFixed(1);
+
+            let tableHtml = ""; let pdfHtml = "";
+            results.forEach(res => {
+                tableHtml += `<tr><td class="border p-3 font-bold text-slate-500">${res[0]}</td><td class="border p-3 font-black text-right text-slate-800">${res[1]}</td></tr>`;
+                pdfHtml += `<div class="flex justify-between border-b border-slate-50 py-2"><span>${res[0]}</span><span class="font-black" style="color:var(--dc-blue);">${res[1]}</span></div>`;
+            });
+            document.getElementById('evalTable').innerHTML = tableHtml;
+            document.getElementById('pdfEval').innerHTML = pdfHtml;
+
+            // PDF 資料同步
+            const now = new Date();
+            const dateStr = now.toISOString().split('T')[0];
+            document.getElementById('pdfDate').innerText = dateStr;
+            document.getElementById('pdfID').innerText = "DC-" + dateStr.replace(/-/g, "") + "-A1";
+            document.getElementById('pdfOwner').innerText = document.getElementById('owner').value || "未填寫";
+            document.getElementById('pdfPhone').innerText = document.getElementById('phone').value || "未填寫";
+            document.getElementById('pdfAddress').innerText = document.getElementById('address').value || "未填寫";
+            document.getElementById('pdfArea').innerText = Math.round((rL * rW) * 0.3025);
+            document.getElementById('pdfW').innerText = pWatts;
+            document.getElementById('pdfPanels').innerText = totalPanels;
+            document.getElementById('pdfYear').innerText = payback.toFixed(1);
+
+            // 繪圖
+            drawRoof('roof-canvas', rL, rW, pL, pW, cols, rows);
+            drawRoof('roof-canvas-pdf', rL, rW, pL, pW, cols, rows);
+        }
+
+        function drawRoof(id, rL, rW, pL, pW, cols, rows) {
+            const canvas = document.getElementById(id);
+            canvas.innerHTML = '';
+            const cW = canvas.clientWidth - 40;
+            const cH = canvas.clientHeight - 40;
+            const scale = Math.min(cW / rL, cH / rW);
+            
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const panel = document.createElement('div');
+                    panel.className = 'pv-panel';
+                    panel.style.width = (pW * scale) + 'px';
+                    panel.style.height = (pL * scale) + 'px';
+                    panel.style.left = (c * pW * scale + 20) + 'px';
+                    panel.style.top = (r * pL * scale + 20) + 'px';
+                    canvas.appendChild(panel);
+                }
+            }
+        }
+
+        window.onload = runCalculation;
+    </script>
+</body>
+</html>
